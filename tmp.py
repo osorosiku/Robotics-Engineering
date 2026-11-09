@@ -1,46 +1,28 @@
-import pygame
-import sys
-from gpiozero import Motor
-from signal import pause
+import cv2
 
-# Pygameの初期化
-pygame.init()
+WINDOW_NAME = "camera"
+QUIT_KEYS = (27, ord("q"))  # Esc, q
 
-# ジョイスティックの初期化
-pygame.joystick.init()
+cap = cv2.VideoCapture(0)
+if not cap.isOpened():
+    raise RuntimeError("カメラを開けませんでした")
 
-# 利用可能なジョイスティックの数を取得
-joystick_count = pygame.joystick.get_count()
+try:
+    while True:
+        ret, frame = cap.read()
+        if not ret:
+            print("フレームを取得できませんでした")
+            break
 
-if joystick_count == 0:
-   print("ジョイスティックが見つかりません。")
-   sys.exit()
+        cv2.imshow(WINDOW_NAME, frame)
 
-# 0番のジョイスティックを取得
-joystick = pygame.joystick.Joystick(0)
-joystick.init()
-
-
-# ゲームループ
-while True:
-   for event in pygame.event.get():
-       if event.type == pygame.QUIT:
-           pygame.quit()
-           sys.exit()
-   
-   # 左スティックの入力を取得
-   ball_x += joystick.get_axis(0)
-   ball_y += joystick.get_axis(1)
-
-   # 右スティックの入力を取得
-   ball_x += joystick.get_axis(2)
-   ball_y += joystick.get_axis(3)
-
-   # ボタンの入力を取得
-   A_button = joystick.get_button(0) # Aボタン
-   B_button = joystick.get_button(1) # Bボタン
-
-   # Aボタンでボールが拡大
-   if A_button:
-       ball_size += 0.5
-       print("Aボタンが押されました。ボールのサイズを拡大します。")
+        key = cv2.waitKey(1) & 0xFF
+        if key in QUIT_KEYS:
+            break
+        if cv2.getWindowProperty(WINDOW_NAME, cv2.WND_PROP_VISIBLE) < 1:
+            break
+except KeyboardInterrupt:
+    pass
+finally:
+    cap.release()
+    cv2.destroyAllWindows()
